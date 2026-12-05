@@ -1,0 +1,15 @@
+name = "narry-place"
+pages_build_output_dir = "public"
+compatibility_date = "2025-01-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "narry-place"
+database_id = "COLE_O_ID_AQUI"
+
+[[r2_buckets]]
+binding = "IMGS"
+bucket_name = "narry-place-imgs"
+
+[vars]
+IMG_BASE = ""   # opcional: URL pública do bucket (ex.: https://img.seudominio.com)

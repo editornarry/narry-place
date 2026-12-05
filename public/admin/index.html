@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><meta name="robots" content="noindex"><title>Admin · Narry’s Place</title>
+<style>body{font:14px Tahoma,Verdana,sans-serif;background:#ece9d8;color:#111;margin:0 auto;padding:12px;max-width:760px}fieldset{border:1px solid #0a46c8;margin:0 0 14px;padding:10px;background:#fff}legend{font-weight:700;color:#0a46c8}label{display:block;margin:8px 0 2px}input,select,textarea{width:100%;padding:6px;font:inherit}button{padding:7px 14px;margin:10px 6px 0 0;cursor:pointer}.row{display:flex;gap:8px;align-items:center;border-bottom:1px solid #ddd;padding:4px}.row img,.row i{width:30px;height:45px;object-fit:cover;background:#ccc}.row span{flex:1}input[type=checkbox]{width:auto}</style></head><body>
+<h1>Painel do Narry</h1>
+<fieldset><legend>Item</legend>
+<input type="hidden" id="id">
+<label for="kind">Tipo</label><select id="kind"></select>
+<label for="title">Título</label><input id="title">
+<label for="status">Status (jogos)</label><select id="status"><option value="">—</option></select>
+<label for="score">Nota (Lei Narry, 0 a 10)</label><select id="score"><option value="">sem nota</option></select>
+<label for="review">Texto / crítica</label><textarea id="review" rows="5"></textarea>
+<label for="cover">Capa <small id="cn"></small></label><input type="file" id="cover" accept="image/*">
+<button id="save">Salvar item</button><button id="clr" type="button">Limpar</button></fieldset>
+<fieldset><legend>Itens cadastrados</legend><div id="list"></div></fieldset>
+<fieldset><legend>Blog (posts)</legend><input type="hidden" id="pid">
+<label for="ptitle">Título</label><input id="ptitle">
+<label for="pbody">Texto</label><textarea id="pbody" rows="5"></textarea>
+<label for="pimg">Imagens e gifs (pode escolher várias)</label><input type="file" id="pimg" accept="image/*" multiple>
+<label><input type="checkbox" id="pdel"> Remover as imagens atuais ao salvar</label>
+<label for="pyt">Vídeos do YouTube (um link por linha)</label><textarea id="pyt" rows="3"></textarea>
+<button id="psave">Salvar post</button><button id="pclr" type="button">Limpar</button><div id="plist"></div></fieldset>
+<fieldset><legend>Recados do Orkut · pendentes: <span id="spend">0</span></legend><div id="slist"></div></fieldset>
+<fieldset><legend>Ícones da área de trabalho</legend>
+<label for="ilabel">Nome</label><input id="ilabel">
+<label for="iemoji">Emoji (usado se não houver imagem)</label><input id="iemoji" placeholder="📺">
+<label for="iicon">Imagem do ícone (.ico ou png)</label><input type="file" id="iicon" accept=".ico,image/*">
+<label for="itype">Tipo</label><select id="itype"><option value="shelf">Prateleira (filmes, séries, animes, livros...)</option><option value="trash">Lixeira (lista engraçada)</option><option value="sys">Janela do sistema (só editar)</option></select>
+<label for="imode">Modo da prateleira</label><select id="imode"><option value="nota">Nota e crítica</option><option value="status">Status (jogando, lido...)</option></select>
+<label for="istat">Status disponíveis (separados por vírgula)</label><input id="istat" placeholder="jogando,zerado,pretendo">
+<label for="isort">Ordem</label><input id="isort" type="number">
+<label><input type="checkbox" id="istart"> Abrir ao entrar no site</label>
+<button id="isave">Salvar ícone</button><button id="iclr" type="button">Limpar</button><div id="ilist"></div></fieldset>
+<fieldset><legend>Configurações do site</legend>
+<label for="boot_ms">Duração da tela preta (ms)</label><input id="boot_ms" placeholder="2200">
+<label for="login_user">Nome do usuário no login</label><input id="login_user" placeholder="Visitante">
+<label for="login_hint">Texto abaixo do nome</label><input id="login_hint" placeholder="Digite sua senha">
+<label for="login_side">Texto do lado esquerdo</label><input id="login_side" placeholder="Para começar, clique no seu nome de usuário">
+<label for="login_footer">Texto do rodapé do login</label><input id="login_footer">
+<label for="wp_desktop">Plano de fundo — PC (16:9)</label><input type="file" id="wp_desktop" accept="image/*">
+<label for="wp_mobile">Plano de fundo — celular (9:16)</label><input type="file" id="wp_mobile" accept="image/*">
+<label for="startup_sound">Som de inicialização (mp3, wav ou ogg)</label><input type="file" id="startup_sound" accept="audio/*">
+<label for="orkut_name">Orkut: nome do perfil</label><input id="orkut_name" placeholder="Narry">
+<label for="orkut_bio">Orkut: bio</label><textarea id="orkut_bio" rows="3"></textarea>
+<label for="orkut_photo">Orkut: foto do perfil</label><input type="file" id="orkut_photo" accept="image/*">
+<label for="avatar">Foto do visitante</label><input type="file" id="avatar" accept="image/*">
+<button id="ss">Salvar configurações</button></fieldset>
+<script>
+const $=s=>document.querySelector(s);
+let tk=sessionStorage.getItem("tk")||prompt("Token de admin:")||"",cur={},D={items:[],settings:{}};
+const api=async(p,o={})=>{const r=await fetch("/api/"+p,{...o,headers:{...(o.headers||{}),authorization:"Bearer "+tk}});
+  if(r.status==401){sessionStorage.removeItem("tk");alert("Token inválido. Recarregue a página.");throw 0}
+  const j=await r.json();if(!r.ok){alert(j.error||"Erro");throw 0}sessionStorage.setItem("tk",tk);return j};
+const JS=m=>b=>({method:m,headers:{"content-type":"application/json"},body:JSON.stringify(b)});
+async function up(file,max){
+  if(/icon|audio|gif/.test(file.type)||/\.(ico|mp3|wav|ogg|gif)$/i.test(file.name)){const t=/\.ico$/i.test(file.name)?"image/x-icon":file.type||"audio/mpeg",fd=new FormData();fd.append("file",new File([file],file.name,{type:t}));return(await api("admin/upload",{method:"POST",body:fd})).key}
+  const b=await createImageBitmap(file),s=Math.min(1,max/Math.max(b.width,b.height)),c=document.createElement("canvas");
+  c.width=Math.round(b.width*s);c.height=Math.round(b.height*s);c.getContext("2d").drawImage(b,0,0,c.width,c.height);
+  const blob=await new Promise(r=>c.toBlob(r,"image/webp",.85)),fd=new FormData();fd.append("file",blob,"img.webp");
+  return(await api("admin/upload",{method:"POST",body:fd})).key}
+$("#score").insertAdjacentHTML("beforeend",[...Array(11).keys()].map(n=>`<option value="${n}">${n}</option>`).join(""));
+function clr(){cur={};["id","title","review"].forEach(k=>$("#"+k).value="");$("#status").value="";$("#score").value="";$("#cover").value="";$("#cn").textContent=""}
+async function load(){
+  D=await(await fetch("/api/data")).json();D.icons=D.icons||[];fillKinds();renderIcons();
+  const L=$("#list");L.textContent="";
+  D.items.forEach(it=>{const r=document.createElement("div");r.className="row";
+    r.innerHTML=(it.cover?`<img src="/api/img/${it.cover}" alt="">`:"<i></i>")+"<span></span>";
+    r.querySelector("span").textContent=`${it.kind} · ${it.title} · nota ${it.score??"–"}${it.status?" · "+it.status:""}`;
+    const e=document.createElement("button");e.textContent="Editar";e.onclick=()=>{cur=it;$("#kind").value=it.kind;fillSt(it.status);["id","title","review"].forEach(k=>$("#"+k).value=it[k]??"");$("#score").value=it.score??"";$("#cn").textContent=it.cover?"(já tem capa)":"";scrollTo(0,0)};
+    const d=document.createElement("button");d.textContent="Apagar";d.onclick=async()=>{if(confirm("Apagar “"+it.title+"”?")){await api("admin/items/"+it.id,{method:"DELETE"});load()}};
+    r.append(e,d);L.append(r)});
+  ["boot_ms","login_user","login_hint","login_side","login_footer","orkut_name","orkut_bio"].forEach(k=>$("#"+k).value=D.settings[k]||"")}
+function fillKinds(){const k=$("#kind"),v=k.value;k.textContent="";D.icons.filter(i=>i.type!="sys").forEach(i=>k.add(new Option(i.label,i.slug)));if(v)k.value=v;fillSt()}
+function fillSt(v=""){const ic=D.icons.find(i=>i.slug==$("#kind").value)||{},s=$("#status");s.textContent="";s.add(new Option("—",""));(ic.statuses||"").split(",").map(x=>x.trim()).filter(Boolean).forEach(x=>s.add(new Option(x,x)));if(v&&![...s.options].some(o=>o.value==v))s.add(new Option(v,v));s.value=v}
+$("#kind").onchange=()=>fillSt();
+let ci={};
+const slug=t=>t.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,24);
+function clrI(){ci={};["ilabel","iemoji","istat","isort"].forEach(k=>$("#"+k).value="");$("#itype").value="shelf";$("#imode").value="nota";$("#istart").checked=false;$("#iicon").value=""}
+function renderIcons(){const L=$("#ilist");L.textContent="";D.icons.forEach(ic=>{
+  const r=document.createElement("div");r.className="row";r.innerHTML=(ic.icon?`<img src="/api/img/${ic.icon}" alt="">`:"<i></i>")+"<span></span>";
+  r.querySelector("span").textContent=`${ic.emoji} ${ic.label} · ${ic.type}${ic.startup?" · abre ao entrar":""}`;
+  const e=document.createElement("button");e.textContent="Editar";
+  e.onclick=()=>{ci=ic;$("#ilabel").value=ic.label;$("#iemoji").value=ic.emoji;$("#itype").value=ic.type;$("#imode").value=ic.mode;$("#istat").value=ic.statuses;$("#isort").value=ic.sort;$("#istart").checked=!!ic.startup};
+  r.append(e);
+  if(ic.type!="sys"){const d=document.createElement("button");d.textContent="Apagar";d.onclick=async()=>{if(confirm("Apagar o ícone “"+ic.label+"”? Os itens dele ficam ocultos.")){await api("admin/icons/"+ic.slug,{method:"DELETE"});load()}};r.append(d)}
+  L.append(r)})}
+$("#isave").onclick=async()=>{
+  const label=$("#ilabel").value.trim();if(!label)return alert("Nome obrigatório");
+  const f=$("#iicon").files[0];let icon=ci.icon||null;if(f)icon=await up(f,64);
+  const b={slug:ci.slug||slug(label),label,emoji:$("#iemoji").value||"📁",icon,type:$("#itype").value,mode:$("#imode").value,statuses:$("#istat").value,target:ci.target||null,startup:$("#istart").checked,sort:+$("#isort").value||(ci.sort??D.icons.length+1)};
+  if(!b.slug)return alert("Nome inválido");
+  await api("admin/icons",JS("POST")(b));clrI();load()};
+$("#iclr").onclick=clrI;
+$("#clr").onclick=clr;
+$("#save").onclick=async()=>{
+  const f=$("#cover").files[0];let cover=cur.cover||null;if(f)cover=await up(f,500);
+  const b={id:$("#id").value||undefined,kind:$("#kind").value,title:$("#title").value.trim(),status:$("#status").value,score:$("#score").value===""?null:+$("#score").value,review:$("#review").value,cover};
+  if(!b.title)return alert("Título obrigatório");
+  await api("admin/items",JS("POST")(b));clr();load()};
+$("#ss").onclick=async()=>{
+  const b={};["boot_ms","login_user","login_hint","login_side","login_footer","orkut_name","orkut_bio"].forEach(k=>b[k]=$("#"+k).value);
+  const f=$("#avatar").files[0];if(f)b.avatar=await up(f,160);
+  for(const[k,mx]of[["wp_desktop",1920],["wp_mobile",1280],["orkut_photo",400]]){const g=$("#"+k).files[0];if(g)b[k]=await up(g,mx)}
+  const sn=$("#startup_sound").files[0];if(sn)b.startup_sound=await up(sn,0);
+  await api("admin/settings",JS("PUT")(b));alert("Configurações salvas!");load()};
+const btn=(t,f)=>{const b=document.createElement("button");b.textContent=t;b.onclick=f;return b};
+const ytid=u=>(String(u).match(/(?:youtu\.be\/|v=|embed\/|shorts\/)([\w-]{11})/)||[])[1];
+let pc={};
+function clrP(){pc={};["pid","ptitle","pbody","pyt"].forEach(k=>$("#"+k).value="");$("#pimg").value="";$("#pdel").checked=false}
+$("#pclr").onclick=clrP;
+$("#psave").onclick=async()=>{
+  const title=$("#ptitle").value.trim();if(!title)return alert("Título obrigatório");
+  const media=$("#pdel").checked?[]:(pc.media||[]).filter(m=>m.t=="img");
+  for(const f of $("#pimg").files)media.push({t:"img",k:await up(f,1000)});
+  $("#pyt").value.split("\n").map(ytid).filter(Boolean).forEach(id=>media.push({t:"yt",id}));
+  await api("admin/posts",JS("POST")({id:$("#pid").value||undefined,title,body:$("#pbody").value,media}));clrP();loadP()};
+async function loadP(){
+  const P=await(await fetch("/api/posts")).json(),L=$("#plist");L.textContent="";
+  P.forEach(p=>{const r=document.createElement("div");r.className="row";r.innerHTML="<span></span>";r.firstChild.textContent=p.title;
+    r.append(btn("Editar",()=>{pc=p;$("#pid").value=p.id;$("#ptitle").value=p.title;$("#pbody").value=p.body;$("#pyt").value=p.media.filter(m=>m.t=="yt").map(m=>"https://youtu.be/"+m.id).join("\n");scrollTo(0,0)}),
+      btn("Apagar",async()=>{if(confirm("Apagar “"+p.title+"”?")){await api("admin/posts/"+p.id,{method:"DELETE"});loadP()}}));L.append(r)})}
+async function loadS(){
+  const S=await api("admin/scraps"),L=$("#slist");L.textContent="";$("#spend").textContent=S.filter(x=>!x.approved).length;
+  S.forEach(x=>{const r=document.createElement("div");r.className="row";r.innerHTML="<span></span>";r.firstChild.textContent=(x.approved?"✔ ":"⏳ ")+x.name+": "+x.body;
+    if(!x.approved)r.append(btn("Aprovar",async()=>{await api("admin/scraps/"+x.id+"/approve",{method:"POST"});loadS()}));
+    r.append(btn("Apagar",async()=>{await api("admin/scraps/"+x.id,{method:"DELETE"});loadS()}));L.append(r)})}
+load();loadP();loadS();
+</script></body></html>
