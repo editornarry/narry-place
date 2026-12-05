@@ -1,6 +1,10 @@
 name = "narry-place"
-pages_build_output_dir = "public"
+main = "src/worker.js"
 compatibility_date = "2025-01-01"
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
 
 [[d1_databases]]
 binding = "DB"
@@ -12,4 +16,4 @@ binding = "IMGS"
 bucket_name = "narry-place-imgs"
 
 [vars]
-IMG_BASE = ""   # opcional: URL pública do bucket (ex.: https://img.seudominio.com)
+IMG_BASE = ""
