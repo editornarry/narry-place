@@ -5,7 +5,7 @@ compatibility_date = "2025-01-01"
 [[d1_databases]]
 binding = "DB"
 database_name = "narry-place"
-database_id = "COLE_O_ID_AQUI"
+database_id = "74ddce4f-5c4d-4599-9cb4-d30843430c23"
 
 [[r2_buckets]]
 binding = "IMGS"
