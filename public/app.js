@@ -91,7 +91,7 @@ const fdate=x=>{const d=new Date(String(x||"").replace(" ","T")+"Z");return isNa
 const yt=id=>`<div class="yt"><iframe src="https://www.youtube-nocookie.com/embed/${id}" title="Vídeo" loading="lazy" allow="accelerometer; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>`;
 async function loadBlog(){
   let P=[];try{P=await(await fetch("/api/posts")).json()}catch{}
-  $("#blogp").innerHTML=`<header><h1>★ Blog do Narry ★</h1><marquee scrollamount="4">bem-vindo ao meu cantinho da internet · jogos · filmes · memes · textos</marquee></header>`+(P.map(p=>`<article class="post"><h2>${esc(p.title)}</h2><small>postado em ${fdate(p.created_at)}</small><p>${esc(p.body)}</p>${(p.media||[]).map(m=>m.t=="yt"?yt(m.id):`<img src="${img(m.k)}" alt="" loading="lazy">`).join("")}</article>`).join("")||"<p style='padding:14px'>Nenhum post ainda.</p>");
+  $("#blogp").innerHTML=`<header><h1>★ Blog do Narry ★</h1><marquee scrollamount="4">bem-vindo ao meu blog falido · jogos · filmes · memes · textos</marquee></header>`+(P.map(p=>`<article class="post"><h2>${esc(p.title)}</h2><small>postado em ${fdate(p.created_at)}</small><p>${esc(p.body)}</p>${(p.media||[]).map(m=>m.t=="yt"?yt(m.id):`<img src="${img(m.k)}" alt="" loading="lazy">`).join("")}</article>`).join("")||"<p style='padding:14px'>Nenhum post ainda.</p>");
 }
 async function loadOrkut(){
   const S=D.settings||{};let R=[];try{R=await(await fetch("/api/scraps")).json()}catch{}
